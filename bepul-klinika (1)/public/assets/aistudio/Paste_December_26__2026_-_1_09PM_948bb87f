@@ -1,0 +1,1202 @@
+/* =========================================
+   BEPUL KLINIKA — ASOSIY JAVASCRIPT
+   Barcha sahifalar, effektlar, LocalStorage
+   ========================================= */
+
+'use strict';
+
+/* =========================================
+   1. DEMO MA'LUMOTLAR
+   ========================================= */
+
+const SPECIALTIES = [
+  'Terapevt', 'Kardiolog', 'Nevrolog', 'Pediatr', 'Jarroh', 'Travmatolog',
+  'Ginekolog', 'Urolog', 'Dermatolog', 'Oftalmolog', 'LOR', 'Endokrinolog',
+  'Stomatolog', 'Onkolog', 'Gastroenterolog', 'Pulmonolog', 'Nefrolog', 'Allergolog'
+];
+
+const DOCTOR_NAMES = [
+  'Aliyev Vali', 'Karimova Malika', 'Toshmatov Sardor', 'Rahimova Nodira',
+  'Saidov Bekzod', 'Umarova Zulfiya', 'Xolmatov Jasur', 'Ismoilova Dilnoza',
+  'Nazarov Otabek', 'Yo\'ldosheva Sevara', 'Qodirov Rustam', 'Mirzayeva Kamola'
+];
+
+const UNSPLASH_DOCTOR_IDS = [
+  '1612349317150-e413f6a5b16d', '1559839734-2b71ea197ec2',
+  '1594824476967-48c8b964273f', '1622253692010-333f2da6031d',
+  '1537368910025-700350fe46c7', '1582750433449-648ed127bb54',
+  '1651008376811-b90baee60c1f', '1612531386530-97286d97c2d2',
+  '1607990281513-2c110a25bd8c', '1638202993928-7267aad84c31'
+];
+
+const DEMO_DOCTORS = Array.from({ length: 24 }, (_, i) => ({
+  id: i + 1,
+  name: DOCTOR_NAMES[i % DOCTOR_NAMES.length] + (i >= 12 ? ` ${Math.floor(i / 12) + 1}` : ''),
+  specialty: SPECIALTIES[i % SPECIALTIES.length],
+  experience: 5 + ((i * 3) % 25),
+  price: 50000 + ((i * 7) % 20) * 10000,
+  image: `https://images.unsplash.com/photo-${UNSPLASH_DOCTOR_IDS[i % UNSPLASH_DOCTOR_IDS.length]}?q=80&w=500&auto=format&fit=crop`,
+  room: 100 + i,
+  available: i % 4 !== 0,
+  days: ['Dush', 'Sesh', 'Chor', 'Pay', 'Jum'].filter((_, d) => (i + d) % 3 !== 0)
+}));
+
+const DEMO_SERVICES = [
+  { id: 1, name: 'Terapevt ko\'rigi', desc: 'Umumiy sog\'liqni tekshirish va maslahat', price: 80000, duration: '30 daq', icon: 'fa-stethoscope' },
+  { id: 2, name: 'Kardiolog ko\'rigi', desc: 'Yurak va qon tomirlari tekshiruvi', price: 120000, duration: '40 daq', icon: 'fa-heart-pulse' },
+  { id: 3, name: 'MRT', desc: 'Magnit-rezonans tomografiya', price: 450000, duration: '45 daq', icon: 'fa-x-ray' },
+  { id: 4, name: 'KT', desc: 'Kompyuter tomografiyasi', price: 380000, duration: '30 daq', icon: 'fa-circle-dot' },
+  { id: 5, name: 'UTT', desc: 'Ultratovush tekshiruvi', price: 150000, duration: '20 daq', icon: 'fa-wave-square' },
+  { id: 6, name: 'EKG', desc: 'Elektrokardiogramma', price: 60000, duration: '15 daq', icon: 'fa-heart' },
+  { id: 7, name: 'Laboratoriya', desc: 'Qon va siydik tahlillari', price: 50000, duration: '15 daq', icon: 'fa-flask' },
+  { id: 8, name: 'Stomatologiya', desc: 'Tishlarni davolash va profilaktika', price: 200000, duration: '60 daq', icon: 'fa-tooth' },
+  { id: 9, name: 'Fizioterapiya', desc: 'Reabilitatsiya va tiklanish', price: 90000, duration: '45 daq', icon: 'fa-hand-holding-medical' },
+  { id: 10, name: 'Profilaktik tekshiruv', desc: 'To\'liq check-up dasturi', price: 350000, duration: '120 daq', icon: 'fa-clipboard-check' }
+];
+
+const DEMO_PHARMACY = [
+  { id: 1, name: 'Paracetamol 500mg', desc: 'Og\'riq qoldiruvchi', price: 12000, category: 'Og\'riq qoldiruvchi', image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?q=80&w=400&auto=format&fit=crop' },
+  { id: 2, name: 'Vitamin C 1000mg', desc: 'Immunitetni mustahkamlash', price: 45000, category: 'Vitaminlar', image: 'https://images.unsplash.com/photo-1607619056574-7b8d3ee536b2?q=80&w=400&auto=format&fit=crop' },
+  { id: 3, name: 'Aspirin 100mg', desc: 'Qonni suyultirish', price: 18000, category: 'Yurak', image: 'https://images.unsplash.com/photo-1471864190281-a93a3070b6de?q=80&w=400&auto=format&fit=crop' },
+  { id: 4, name: 'Omeprazol 20mg', desc: 'Oshqozon uchun', price: 32000, category: 'Oshqozon', image: 'https://images.unsplash.com/photo-1550572017-edd951aa8f72?q=80&w=400&auto=format&fit=crop' }
+];
+
+const DEMO_ROOMS = [
+  { id: 1, name: 'Standart palata', price: 150000, features: ['1 kishi', 'TV', 'Wi-Fi'], image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=600&auto=format&fit=crop', busy: false },
+  { id: 2, name: 'Ikki kishilik palata', price: 220000, features: ['2 kishi', 'TV', 'Wi-Fi', 'Muzlatgich'], image: 'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?q=80&w=600&auto=format&fit=crop', busy: true },
+  { id: 3, name: 'Bir kishilik palata', price: 350000, features: ['1 kishi', 'TV', 'Wi-Fi', 'Muzlatgich', 'Balkon'], image: 'https://images.unsplash.com/photo-1538108149393-fbbd81895907?q=80&w=600&auto=format&fit=crop', busy: false },
+  { id: 4, name: 'VIP palata', price: 600000, features: ['1 kishi', 'Smart TV', 'Wi-Fi', 'Muzlatgich', 'Mehmonxona', 'Hamshira 24/7'], image: 'https://images.unsplash.com/photo-1551076805-e1869033e561?q=80&w=600&auto=format&fit=crop', busy: false }
+];
+
+const DEMO_TESTIMONIALS = [
+  { name: 'Aziza Karimova', text: 'Juda professional shifokorlar. Qabul jarayoni tez va qulay.', stars: 5 },
+  { name: 'Bobur Toshmatov', text: 'Zamonaviy uskunalar va toza muhit. Tavsiya qilaman.', stars: 5 },
+  { name: 'Dilnoza Rahimova', text: 'Hamshiralar juda mehribon. Davolanish jarayoni qulay o\'tdi.', stars: 4 }
+];
+
+const DEMO_FAQ = [
+  { q: 'Qabulga qanday yozilsam bo\'ladi?', a: 'Saytdagi "Qabulga yozilish" tugmasi orqali onlayn yozilishingiz yoki telefon orqali bog\'lanishingiz mumkin.' },
+  { q: 'Narxlar qancha?', a: 'Barcha narxlar saytning "Narxlar" bo\'limida ko\'rsatilgan. Bu demo narxlar bo\'lib, haqiqiy klinika narxlari farq qilishi mumkin.' },
+  { q: 'Sug\'urta qabul qilasizmi?', a: 'Bu demo loyiha. Haqiqiy klinikada sug\'urta shartlari alohida belgilanadi.' },
+  { q: 'Tahlil natijalarini qanday olaman?', a: 'Demo kabinet orqali namunaviy natijalarni ko\'rishingiz mumkin. Haqiqiy natijalar backend orqali taqdim etiladi.' }
+];
+
+const DEMO_NEWS = [
+  { id: 1, title: 'Yangi MRT uskunasi o\'rnatildi', date: '2026-01-15', excerpt: 'Klinikamizda eng zamonaviy MRT uskunasi ishga tushirildi.', image: 'https://images.unsplash.com/photo-1516549655169-df83a0774514?q=80&w=600&auto=format&fit=crop' },
+  { id: 2, title: 'Bepul profilaktik tekshiruv', date: '2026-02-01', excerpt: 'Mart oyida barcha bemorlar uchun bepul check-up aksiyasi.', image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=600&auto=format&fit=crop' },
+  { id: 3, title: 'Yangi kardiologiya bo\'limi', date: '2026-02-20', excerpt: 'Kardiologiya bo\'limi yangi uskunalar bilan jihozlandi.', image: 'https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?q=80&w=600&auto=format&fit=crop' }
+];
+
+const HERO_IMAGES = [
+  'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=1920&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1538108149393-fbbd81895907?q=80&w=1920&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1551076805-e1869033e561?q=80&w=1920&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?q=80&w=1920&auto=format&fit=crop'
+];
+
+/* =========================================
+   2. UTILITY FUNKSIYALAR
+   ========================================= */
+
+const $ = (sel, ctx = document) => ctx.querySelector(sel);
+const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
+
+function formatPrice(n) {
+  return new Intl.NumberFormat('uz-UZ').format(n) + " so'm";
+}
+
+function escapeHTML(str) {
+  const div = document.createElement('div');
+  div.textContent = String(str);
+  return div.innerHTML;
+}
+
+function showToast(message, icon = 'fa-circle-check') {
+  const container = $('#toast-container');
+  if (!container) return;
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${escapeHTML(message)}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(110%)';
+    setTimeout(() => toast.remove(), 350);
+  }, 3200);
+}
+
+function store(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { console.warn('Storage error', e); }
+}
+function load(key, fallback = null) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) { return fallback; }
+}
+
+/* =========================================
+   3. SAHIFALAR (SPA ROUTER)
+   ========================================= */
+
+function heroSliderMarkup() {
+  return `
+    <div class="hero-bg-slider" id="hero-slider">
+      ${HERO_IMAGES.map((src, i) => `
+        <div class="hero-bg-slide ${i === 0 ? 'active' : ''}" style="background-image:url('${src}')"></div>
+      `).join('')}
+    </div>
+  `;
+}
+
+const pages = {
+
+  /* ---------- HOME ---------- */
+  home: () => `
+    <section class="hero" id="home">
+      ${heroSliderMarkup()}
+      <div class="hero-content parallax-element" id="hero-content">
+        <h1>BEPUL KLINIKA</h1>
+        <p>Sizning sog'lig'ingiz — bizning ustuvor vazifamiz. Zamonaviy tibbiyot markazi.</p>
+        <div class="hero-buttons">
+          <a href="#doctors" class="btn btn-primary" data-page="doctors"><i class="fa-solid fa-user-doctor"></i> Shifokor topish</a>
+          <a href="#booking" class="btn btn-outline" data-page="booking"><i class="fa-regular fa-calendar-check"></i> Qabulga yozilish</a>
+          <a href="#services" class="btn btn-outline" data-page="services"><i class="fa-solid fa-list"></i> Xizmatlarni ko'rish</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header reveal">
+        <h2>Mashhur Shifokorlar</h2>
+        <p>Eng tajribali mutaxassislarimiz</p>
+      </div>
+      <div class="grid-4">
+        ${DEMO_DOCTORS.slice(0, 4).map(doctorCardMarkup).join('')}
+      </div>
+      <div style="text-align:center;margin-top:40px;">
+        <a href="#doctors" class="btn btn-primary" data-page="doctors">Barcha shifokorlar</a>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="section-header reveal">
+        <h2>Tibbiy Xizmatlar</h2>
+        <p>Keng qamrovli tibbiy xizmatlar</p>
+      </div>
+      <div class="grid-4">
+        ${DEMO_SERVICES.slice(0, 8).map(serviceCardMarkup).join('')}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header reveal">
+        <h2>Klinika Statistikasi</h2>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-item reveal"><h3 data-counter="24">0</h3><p>Shifokorlar</p></div>
+        <div class="stat-item reveal"><h3 data-counter="15">0</h3><p>Yillik tajriba</p></div>
+        <div class="stat-item reveal"><h3 data-counter="50000">0</h3><p>Bemorlar</p></div>
+        <div class="stat-item reveal"><h3 data-counter="30">0</h3><p>Mutaxassisliklar</p></div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="section-header reveal">
+        <h2>Nega bizni tanlashadi?</h2>
+      </div>
+      <div class="grid-3">
+        <div class="card reveal" style="text-align:center;">
+          <div class="icon-wrap" style="width:70px;height:70px;border-radius:50%;background:var(--bg-primary);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:1.8rem;"><i class="fa-solid fa-user-doctor"></i></div>
+          <h3>Professional shifokorlar</h3>
+          <p style="color:var(--text-secondary);margin-top:10px;">Tajribali va malakali mutaxassislar</p>
+        </div>
+        <div class="card reveal" style="text-align:center;">
+          <div class="icon-wrap" style="width:70px;height:70px;border-radius:50%;background:var(--bg-primary);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:1.8rem;"><i class="fa-solid fa-microscope"></i></div>
+          <h3>Zamonaviy uskunalar</h3>
+          <p style="color:var(--text-secondary);margin-top:10px;">Eng yangi diagnostika texnologiyalari</p>
+        </div>
+        <div class="card reveal" style="text-align:center;">
+          <div class="icon-wrap" style="width:70px;height:70px;border-radius:50%;background:var(--bg-primary);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:1.8rem;"><i class="fa-solid fa-clock"></i></div>
+          <h3>24/7 xizmat</h3>
+          <p style="color:var(--text-secondary);margin-top:10px;">Kechayu kunduz yordamga tayyormiz</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header reveal">
+        <h2>Bemorlar fikrlari</h2>
+      </div>
+      <div class="grid-3">
+        ${DEMO_TESTIMONIALS.map(t => `
+          <div class="card testimonial reveal">
+            <div class="stars">${'<i class="fa-solid fa-star"></i>'.repeat(t.stars)}</div>
+            <p>"${escapeHTML(t.text)}"</p>
+            <h4>${escapeHTML(t.name)}</h4>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="section-header reveal">
+        <h2>Yangiliklar</h2>
+      </div>
+      <div class="grid-3">
+        ${DEMO_NEWS.map(n => `
+          <div class="card reveal" style="padding:0;overflow:hidden;">
+            <img src="${n.image}" alt="${escapeHTML(n.title)}" style="width:100%;height:200px;object-fit:cover;filter:grayscale(100%);" loading="lazy">
+            <div style="padding:22px;">
+              <p style="color:var(--text-secondary);font-size:0.82rem;margin-bottom:8px;">${n.date}</p>
+              <h3 style="font-size:1.1rem;margin-bottom:10px;">${escapeHTML(n.title)}</h3>
+              <p style="color:var(--text-secondary);font-size:0.9rem;">${escapeHTML(n.excerpt)}</p>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header reveal">
+        <h2>Ko'p beriladigan savollar</h2>
+      </div>
+      <div style="max-width:760px;margin:0 auto;">
+        ${faqMarkup()}
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="card reveal" style="text-align:center;padding:60px 30px;background:var(--accent);color:var(--accent-contrast);border:none;">
+        <h2 style="font-size:2rem;margin-bottom:14px;font-weight:800;">Sog'lig'ingizni bugun tekshiring</h2>
+        <p style="opacity:0.8;margin-bottom:26px;">Qabulga yozilish uchun bir necha daqiqa yetarli</p>
+        <a href="#booking" class="btn" data-page="booking" style="background:var(--bg-primary);color:var(--text-primary);border-color:var(--bg-primary);">Qabulga yozilish</a>
+      </div>
+    </section>
+  `,
+
+  /* ---------- DOCTORS ---------- */
+  doctors: () => `
+    <section class="section" style="padding-top:150px;">
+      <div class="section-header reveal">
+        <h2>Barcha Shifokorlar</h2>
+        <p>O'zingizga mos mutaxassisni tanlang</p>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="doctor-search" placeholder="Shifokor ismini qidirish...">
+        <select id="filter-specialty">
+          <option value="">Barcha mutaxassisliklar</option>
+          ${SPECIALTIES.map(s => `<option value="${s}">${s}</option>`).join('')}
+        </select>
+        <select id="filter-available">
+          <option value="">Barchasi</option>
+          <option value="true">Faqat bo'sh</option>
+          <option value="false">Faqat band</option>
+        </select>
+        <button class="btn btn-outline btn-sm" id="clear-filters">Tozalash</button>
+      </div>
+      <p style="text-align:center;color:var(--text-secondary);margin-bottom:20px;" id="doctors-count"></p>
+      <div class="grid-4" id="doctors-list"></div>
+    </section>
+  `,
+
+  /* ---------- SERVICES ---------- */
+  services: () => `
+    <section class="section" style="padding-top:150px;">
+      <div class="section-header reveal">
+        <h2>Tibbiy Xizmatlar</h2>
+        <p>Keng qamrovli tibbiy xizmatlar ro'yxati</p>
+      </div>
+      <div class="filter-bar">
+        <input type="text" id="service-search" placeholder="Xizmatni qidirish...">
+      </div>
+      <div class="grid-4" id="services-list">
+        ${DEMO_SERVICES.map(serviceCardMarkup).join('')}
+      </div>
+    </section>
+  `,
+
+  /* ---------- SURGERY ---------- */
+  surgery: () => `
+    <section class="section" style="padding-top:150px;">
+      <div class="section-header reveal">
+        <h2>Jarrohlik Markazi</h2>
+        <p>Zamonaviy jarrohlik xizmatlari</p>
+      </div>
+      <div class="card reveal" style="background:var(--bg-secondary);border:1px solid var(--border-color);margin-bottom:40px;padding:24px;">
+        <p style="color:var(--text-secondary);font-size:0.95rem;"><i class="fa-solid fa-circle-info"></i> Tibbiy maslahat va operatsiya bo'yicha qarorlar faqat malakali mutaxassisga tegishli. Bu demo ma'lumot.</p>
+      </div>
+      <div class="grid-3">
+        ${[
+          { name: 'Umumiy jarrohlik', icon: 'fa-scalpel', desc: 'Turli xil jarrohlik amaliyotlari' },
+          { name: 'Laparoskopik jarrohlik', icon: 'fa-microscope', desc: 'Kam invaziv usulda operatsiyalar' },
+          { name: 'Travmatologiya', icon: 'fa-bone', desc: 'Shikastlanishlarni davolash' },
+          { name: 'Ortopediya', icon: 'fa-person-walking', desc: 'Tayanch-harakat tizimi' },
+          { name: 'Neyroxirurgiya', icon: 'fa-brain', desc: 'Asab tizimi jarrohligi' },
+          { name: 'Reanimatsiya', icon: 'fa-heart-pulse', desc: 'Shoshilinch yordam' }
+        ].map(s => `
+          <div class="card service-card reveal">
+            <div class="icon-wrap"><i class="fa-solid ${s.icon}"></i></div>
+            <h3>${s.name}</h3>
+            <p>${s.desc}</p>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+  `,
+
+  /* ---------- DIAGNOSTICS ---------- */
+  diagnostics: () => `
+    <section class="section" style="padding-top:150px;">
+      <div class="section-header reveal">
+        <h2>Diagnostika Markazi</h2>
+        <p>Zamonaviy diagnostika uskunalari</p>
+      </div>
+      <div class="grid-3">
+        ${[
+          { name: 'UTT', price: 150000, icon: 'fa-wave-square', desc: 'Ultratovush tekshiruvi' },
+          { name: 'EKG', price: 60000, icon: 'fa-heart', desc: 'Elektrokardiogramma' },
+          { name: 'MRT', price: 450000, icon: 'fa-x-ray', desc: 'Magnit-rezonans tomografiya' },
+          { name: 'KT', price: 380000, icon: 'fa-circle-dot', desc: 'Kompyuter tomografiyasi' },
+          { name: 'Rentgen', price: 100000, icon: 'fa-radiation', desc: 'Rentgen tekshiruvi' },
+          { name: 'Endoskopiya', price: 250000, icon: 'fa-stethoscope', desc: 'Ichki organlarni ko\'rish' }
+        ].map(s => `
+          <div class="card service-card reveal">
+            <div class="icon-wrap"><i class="fa-solid ${s.icon}"></i></div>
+            <h3>${s.name}</h3>
+            <p>${s.desc}</p>
+            <p style="font-weight:800;margin-top:10px;">${formatPrice(s.price)}</p>
+            <a href="#booking" class="btn btn-primary btn-sm" data-page="booking" style="margin-top:14px;">Qabulga yozilish</a>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+  `,
+
+  /* ---------- LABORATORY ---------- */
+  laboratory: () => `
+    <section class="section" style="padding-top:150px;">
+      <div class="section-header reveal">
+        <h2>Laboratoriya</h2>
+        <p>Aniq va tezkor tahlillar</p>
+      </div>
+      <div class="grid-3">
+        ${[
+          { name: 'Umumiy qon tahlili', price: 50000, icon: 'fa-droplet' },
+          { name: 'Umumiy siydik tahlili', price: 40000, icon: 'fa-flask' },
+          { name: 'Biokimyoviy tahlillar', price: 120000, icon: 'fa-vial' },
+          { name: 'Gormonal tekshiruvlar', price: 180000, icon: 'fa-dna' },
+          { name: 'Immunologik tekshiruvlar', price: 150000, icon: 'fa-shield-virus' },
+          { name: 'Boshqa laboratoriya xizmatlari', price: 60000, icon: 'fa-microscope' }
+        ].map(s => `
+          <div class="card service-card reveal">
+            <div class="icon-wrap"><i class="fa-solid ${s.icon}"></i></div>
+            <h3>${s.name}</h3>
+            <p style="font-weight:800;margin-top:10px;">${formatPrice(s.price)}</p>
+          </div>
+        `).join('')}
+      </div>
+      <div class="card reveal" style="margin-top:40px;background:var(--bg-secondary);">
+        <h3 style="margin-bottom:10px;">Demo kabinet</h3>
+        <p style="color:var(--text-secondary);">Tahlil natijalari uchun demo kabinet. Haqiqiy tibbiy natijalar o'rniga faqat namunaviy ma'lumotlardan foydalaniladi.</p>
+      </div>
+    </section>
+  `,
+
+  /* ---------- PRICING ---------- */
+  pricing: () => `
+    <section class="section" style="padding-top:150px;">
+      <div class="section-header reveal">
+        <h2>Narxlar</h2>
+        <p>Barcha narxlar namunaviy (demo)</p>
+      </div>
+      <div class="grid-2">
+        <div class="card reveal">
+          <h3 style="margin-bottom:20px;">Shifokor ko'rigi</h3>
+          ${DEMO_SERVICES.slice(0,5).map(s => `
+            <div class="price-row"><span class="name">${s.name}</span><span class="val">${formatPrice(s.price)}</span></div>
+          `).join('')}
+        </div>
+        <div class="card reveal">
+          <h3 style="margin-bottom:20px;">Diagnostika</h3>
+          ${DEMO_SERVICES.slice(5,10).map(s => `
+            <div class="price-row"><span class="name">${s.name}</span><span class="val">${formatPrice(s.price)}</span></div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="card reveal" style="margin-top:40px;">
+        <h3 style="margin-bottom:20px;">Narx hisoblagichi</h3>
+        <div id="calc-list">
+          ${DEMO_SERVICES.map(s => `
+            <label style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px dashed var(--border-color);cursor:pointer;">
+              <span><input type="checkbox" class="calc-check" data-price="${s.price}" value="${s.id}" style="margin-right:10px;"> ${s.name}</span>
+              <span style="font-weight:700;">${formatPrice(s.price)}</span>
+            </label>
+          `).join('')}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding-top:20px;border-top:2px solid var(--border-color);">
+          <strong style="font-size:1.1rem;">Umumiy:</strong>
+          <strong id="calc-total" style="font-size:1.4rem;">0 so'm</strong>
+        </div>
+      </div>
+    </section>
+  `,
+
+  /* ---------- PHARMACY ---------- */
+  pharmacy: () => `
+    <section class="section" style="padding-top:150px;">
+      <div class="section-header reveal">
+        <h2>Dorixona</h2>
+        <p>Faqat axborot katalogi va demo mahsulotlar</p>
+      </div>
+      <div class="grid-4">
+        ${DEMO_PHARMACY.map(p => `
+          <div class="card reveal" style="padding:0;overflow:hidden;">
+            <img src="${p.image}" alt="${escapeHTML(p.name)}" style="width:100%;height:180px;object-fit:cover;filter:grayscale(100%);" loading="lazy">
+            <div style="padding:20px;">
+              <span class="badge badge-busy" style="margin-bottom:10px;">${escapeHTML(p.category)}</span>
+              <h3 style="font-size:1.05rem;margin:10px 0 6px;">${escapeHTML(p.name)}</h3>
+              <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:10px;">${escapeHTML(p.desc)}</p>
+              <p style="font-weight:800;">${formatPrice(p.price)}</p>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="card reveal" style="margin-top:30px;background:var(--bg-secondary);">
+        <p style="color:var(--text-secondary);font-size:0.9rem;"><i class="fa-solid fa-triangle-exclamation"></i> Dori tanlash va qo'llash bo'yicha shaxsiy tibbiy tavsiya berilmaydi. Shifokor bilan maslahatlashing.</p>
+      </div>
+    </section>
+  `,
+
+  /* ---------- ROOMS ---------- */
+  rooms: () => `
+    <section class="section" style="padding-top:150px;">
+      <div class="section-header reveal">
+        <h2>Palatalar</h2>
+        <p>Qulay va zamonaviy palatalar</p>
+      </div>
+      <div class="grid-2">
+        ${DEMO_ROOMS.map(r => `
+          <div class="card reveal" style="padding:0;overflow:hidden;">
+            <img src="${r.image}" alt="${escapeHTML(r.name)}" style="width:100%;height:240px;object-fit:cover;filter:grayscale(100%);" loading="lazy">
+            <div style="padding:24px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                <h3>${escapeHTML(r.name)}</h3>
+                <span class="badge ${r.busy ? 'badge-busy' : 'badge-free'}">${r.busy ? 'Band' : 'Bo\'sh'}</span>
+              </div>
+              <ul style="margin-bottom:16px;">
+                ${r.features.map(f => `<li style="color:var(--text-secondary);font-size:0.9rem;"><i class="fa-solid fa-check" style="margin-right:8px;"></i>${escapeHTML(f)}</li>`).join('')}
+              </ul>
+              <p style="font-weight:800;font-size:1.2rem;">${formatPrice(r.price)} <span style="font-weight:400;font-size:0.85rem;color:var(--text-secondary);">/ kun</span></p>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </section>
+  `,
+
+  /* ---------- ABOUT ---------- */
+  about: () => `
+    <section class="section" style="padding-top:150px;">
+      <div class="section-header reveal">
+        <h2>Klinika haqida</h2>
+        <p>Bizning tarix, missiya va jamoa</p>
+      </div>
+      <div class="grid-2">
+        <div class="card reveal">
+          <h3 style="margin-bottom:14px;">Missiyamiz</h3>
+          <p style="color:var(--text-secondary);">Sifatli va qulay tibbiy xizmatlarni barcha uchun ochiq qilish. Zamonaviy texnologiyalar va g'amxo'r yondashuv orqali sog'liqni saqlashni yaxshilash.</p>
+        </div>
+        <div class="card reveal">
+          <h3 style="margin-bottom:14px;">Klinika tarixi</h3>
+          <p style="color:var(--text-secondary);">2010-yildan buyon xizmat ko'rsatamiz. 15 yillik tajriba, 50 000 dan ortiq mamnun bemorlar.</p>
+        </div>
+      </div>
+      <div class="section-header reveal" style="margin-top:80px;">
+        <h2>Galereya</h2>
+      </div>
+      <div class="gallery-grid">
+        ${[
+          'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=600&auto=format&fit=crop',
+          'https://images.unsplash.com/photo-1538108149393-fbbd81895907?q=80&w=600&auto=format&fit=crop',
+          'https://images.unsplash.com/photo-1551076805-e1869033e561?q=80&w=600&auto=format&fit=crop',
+          'https://images.unsplash.com/photo-1586773860418-d37222d8fce3?q=80&w=600&auto=format&fit=crop',
+          'https://images.unsplash.com/photo-1516549655169-df83a0774514?q=80&w=600&auto=format&fit=crop',
+          'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=600&auto=format&fit=crop'
+        ].map((src, i) => `<img src="${src}" alt="Klinika galereyasi ${i+1}" loading="lazy">`).join('')}
+      </div>
+    </section>
+  `,
+
+  /* ---------- CONTACT ---------- */
+  contact: () => `
+    <section class="section" style="padding-top:150px;">
+      <div class="section-header reveal">
+        <h2>Aloqa</h2>
+        <p>Biz bilan bog'laning (demo kontaktlar)</p>
+      </div>
+      <div class="grid-2">
+        <div class="card reveal">
+          <h3 style="margin-bottom:20px;">Kontakt ma'lumotlari</h3>
+          <p style="margin-bottom:14px;"><i class="fa-solid fa-phone" style="margin-right:10px;"></i> +998 (00) 000-00-00 (Demo)</p>
+          <p style="margin-bottom:14px;"><i class="fa-solid fa-envelope" style="margin-right:10px;"></i> info@bepulklinika.uz (Demo)</p>
+          <p style="margin-bottom:14px;"><i class="fa-solid fa-location-dot" style="margin-right:10px;"></i> Toshkent, O'zbekiston (Demo)</p>
+          <p><i class="fa-solid fa-clock" style="margin-right:10px;"></i> Dush–Shan: 08:00–20:00</p>
+        </div>
+        <div class="card reveal">
+          <h3 style="margin-bottom:20px;">Murojaat formasi</h3>
+          <form id="contact-form">
+            <div class="form-group"><label>Ismingiz</label><input type="text" required></div>
+            <div class="form-group"><label>Telefon</label><input type="tel" required></div>
+            <div class="form-group"><label>Xabar</label><textarea rows="4" required></textarea></div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Yuborish</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  `,
+
+  /* ---------- BOOKING ---------- */
+  booking: () => `
+    <section class="section" style="padding-top:150px;max-width:800px;">
+      <div class="section-header reveal">
+        <h2>Onlayn Qabul</h2>
+        <p>Shifokorga yozilish uchun formani to'ldiring</p>
+      </div>
+      <form id="booking-form" class="card reveal" style="padding:40px;">
+        <div class="form-group">
+          <label>Ismingiz *</label>
+          <input type="text" id="book-name" required minlength="2">
+        </div>
+        <div class="form-group">
+          <label>Telefon raqamingiz *</label>
+          <input type="tel" id="book-phone" required placeholder="+998">
+        </div>
+        <div class="form-group">
+          <label>Mutaxassislik *</label>
+          <select id="book-specialty" required>
+            <option value="">Tanlang...</option>
+            ${SPECIALTIES.map(s => `<option value="${s}">${s}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Sana *</label>
+          <input type="date" id="book-date" required>
+        </div>
+        <div class="form-group">
+          <label>Vaqt *</label>
+          <select id="book-time" required>
+            <option value="">Tanlang...</option>
+            <option>09:00</option><option>10:00</option><option>11:00</option>
+            <option>14:00</option><option>15:00</option><option>16:00</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Tasdiqlash</button>
+      </form>
+    </section>
+  `,
+
+  /* ---------- FAQ ---------- */
+  faq: () => `
+    <section class="section" style="padding-top:150px;max-width:800px;">
+      <div class="section-header reveal">
+        <h2>Ko'p beriladigan savollar</h2>
+      </div>
+      ${faqMarkup()}
+    </section>
+  `,
+
+  /* ---------- DASHBOARD ---------- */
+  dashboard: () => {
+    const bookings = load('bk_bookings', []);
+    return `
+      <section class="section" style="padding-top:150px;">
+        <div class="section-header reveal">
+          <h2>Bemor Kabineti (Demo)</h2>
+          <p>Shaxsiy ma'lumotlar demo sifatida saqlanadi</p>
+        </div>
+        <div class="grid-2">
+          <div class="card reveal">
+            <h3 style="margin-bottom:16px;">Profil</h3>
+            <div class="form-group"><label>Ism</label><input type="text" id="profile-name" placeholder="Ismingiz"></div>
+            <div class="form-group"><label>Telefon</label><input type="tel" id="profile-phone" placeholder="+998"></div>
+            <button class="btn btn-primary btn-sm" id="save-profile">Saqlash</button>
+          </div>
+          <div class="card reveal">
+            <h3 style="margin-bottom:16px;">Mening qabullarim</h3>
+            ${bookings.length ? bookings.map(b => `
+              <div class="price-row"><span class="name">${escapeHTML(b.specialty)} — ${escapeHTML(b.date)} ${escapeHTML(b.time)}</span><span class="val">${escapeHTML(b.name)}</span></div>
+            `).join('') : '<p style="color:var(--text-secondary);">Hozircha qabullar yo\'q.</p>'}
+          </div>
+        </div>
+      </section>
+    `;
+  },
+
+  /* ---------- ADMIN ---------- */
+  admin: () => {
+    const bookings = load('bk_bookings', []);
+    return `
+      <section class="section" style="padding-top:150px;">
+        <div class="section-header reveal">
+          <h2>Admin Panel (Demo)</h2>
+          <p>Klinika statistikasi va boshqaruvi</p>
+        </div>
+        <div class="grid-4">
+          <div class="card reveal" style="text-align:center;"><h4>Shifokorlar</h4><p style="font-size:2.4rem;font-weight:900;">${DEMO_DOCTORS.length}</p></div>
+          <div class="card reveal" style="text-align:center;"><h4>Xizmatlar</h4><p style="font-size:2.4rem;font-weight:900;">${DEMO_SERVICES.length}</p></div>
+          <div class="card reveal" style="text-align:center;"><h4>Qabullar</h4><p style="font-size:2.4rem;font-weight:900;">${bookings.length}</p></div>
+          <div class="card reveal" style="text-align:center;"><h4>Palatalar</h4><p style="font-size:2.4rem;font-weight:900;">${DEMO_ROOMS.length}</p></div>
+        </div>
+        <div class="card reveal" style="margin-top:30px;">
+          <h3 style="margin-bottom:16px;">Qabullar ro'yxati</h3>
+          ${bookings.length ? bookings.map(b => `
+            <div class="price-row"><span class="name">${escapeHTML(b.name)} — ${escapeHTML(b.specialty)}</span><span class="val">${escapeHTML(b.date)} ${escapeHTML(b.time)}</span></div>
+          `).join('') : '<div class="empty-state"><i class="fa-regular fa-calendar-xmark"></i><p>Hozircha qabullar yo\'q.</p></div>'}
+        </div>
+        <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" id="export-data"><i class="fa-solid fa-download"></i> Ma'lumotlarni eksport qilish (JSON)</button>
+          <button class="btn btn-outline btn-sm" id="clear-data"><i class="fa-solid fa-trash"></i> Demo ma'lumotlarni tozalash</button>
+        </div>
+      </section>
+    `;
+  },
+
+  /* ---------- 404 ---------- */
+  notfound: () => `
+    <section class="page-404">
+      <h1>404</h1>
+      <p>Sahifa topilmadi</p>
+      <a href="#home" class="btn btn-primary" data-page="home">Bosh sahifaga qaytish</a>
+    </section>
+  `
+};
+
+/* =========================================
+   4. KOMPONENT MARKUPLARI
+   ========================================= */
+
+function doctorCardMarkup(doc) {
+  return `
+    <div class="card doctor-card reveal" data-name="${escapeHTML(doc.name.toLowerCase())}" data-specialty="${escapeHTML(doc.specialty)}" data-available="${doc.available}">
+      <div class="img-wrap">
+        <img src="${doc.image}" alt="${escapeHTML(doc.name)}" loading="lazy"
+             onerror="this.src='https://via.placeholder.com/400x300?text=Doctor'">
+      </div>
+      <div class="doctor-info">
+        <h3>${escapeHTML(doc.name)}</h3>
+        <p class="spec">${escapeHTML(doc.specialty)}</p>
+        <p class="meta">Tajriba: ${doc.experience} yil | Xona: ${doc.room}</p>
+        <p class="meta">Kunlar: ${doc.days.join(', ')}</p>
+        <div style="margin-bottom:12px;">
+          <span class="badge ${doc.available ? 'badge-free' : 'badge-busy'}">${doc.available ? 'Bo\'sh' : 'Band'}</span>
+        </div>
+        <p class="price">${formatPrice(doc.price)}</p>
+        <button class="btn btn-primary btn-sm" data-book="${doc.id}">Qabulga yozilish</button>
+      </div>
+    </div>
+  `;
+}
+
+function serviceCardMarkup(srv) {
+  return `
+    <div class="card service-card reveal" data-service-name="${escapeHTML(srv.name.toLowerCase())}">
+      <div class="icon-wrap"><i class="fa-solid ${srv.icon}"></i></div>
+      <h3>${escapeHTML(srv.name)}</h3>
+      <p>${escapeHTML(srv.desc)}</p>
+      <p style="font-weight:800;">${formatPrice(srv.price)}</p>
+      <p style="color:var(--text-secondary);font-size:0.82rem;margin-top:4px;">Davomiyligi: ${srv.duration}</p>
+      <a href="#booking" class="btn btn-primary btn-sm" data-page="booking" style="margin-top:14px;">Qabulga yozilish</a>
+    </div>
+  `;
+}
+
+function faqMarkup() {
+  return DEMO_FAQ.map((f, i) => `
+    <div class="faq-item reveal">
+      <div class="faq-q" data-faq="${i}">
+        <span>${escapeHTML(f.q)}</span>
+        <i class="fa-solid fa-chevron-down"></i>
+      </div>
+      <div class="faq-a">${escapeHTML(f.a)}</div>
+    </div>
+  `).join('');
+}
+
+/* =========================================
+   5. ROUTER
+   ========================================= */
+
+let currentPage = 'home';
+
+function renderPage(page) {
+  const content = $('#app-content');
+  if (!content) return;
+  const fn = pages[page] || pages.notfound;
+  content.innerHTML = fn();
+  currentPage = page;
+  window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+
+  // Active nav
+  $$('#desktop-nav a').forEach(a => a.classList.toggle('active', a.dataset.page === page));
+
+  // Sahifaga xos funksiyalarni ishga tushirish
+  initReveal();
+  initCounters();
+  if (page === 'home') initHeroSlider();
+  if (page === 'doctors') initDoctorsFilter();
+  if (page === 'services') initServicesFilter();
+  if (page === 'pricing') initPriceCalculator();
+  if (page === 'booking') initBookingForm();
+  if (page === 'dashboard') initDashboard();
+  if (page === 'admin') initAdmin();
+  if (page === 'contact') initContactForm();
+}
+
+function navigateTo(page) {
+  if (!pages[page] && page !== 'notfound') page = 'notfound';
+  history.pushState({ page }, '', '#' + page);
+  renderPage(page);
+}
+
+/* =========================================
+   6. HERO SLIDER (Dinamik fon almashinuvi)
+   ========================================= */
+
+function initHeroSlider() {
+  const slides = $$('#hero-slider .hero-bg-slide');
+  if (!slides.length) return;
+  let idx = 0;
+  if (window.__heroInterval) clearInterval(window.__heroInterval);
+  window.__heroInterval = setInterval(() => {
+    slides[idx].classList.remove('active');
+    idx = (idx + 1) % slides.length;
+    slides[idx].classList.add('active');
+  }, 4000);
+}
+
+/* =========================================
+   7. SICHQONCHA EFFEKTI (PARALLAX)
+   ========================================= */
+
+function initMouseParallax() {
+  const el = $('#hero-content');
+  if (!el) return;
+  document.addEventListener('mousemove', (e) => {
+    if (!document.body.contains(el)) return;
+    const x = (e.clientX / window.innerWidth - 0.5) * 12;
+    const y = (e.clientY / window.innerHeight - 0.5) * 12;
+    el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  });
+}
+
+/* =========================================
+   8. SCROLL REVEAL
+   ========================================= */
+
+let revealObserver;
+function initReveal() {
+  if (!('IntersectionObserver' in window)) {
+    $$('.reveal').forEach(el => el.classList.add('active'));
+    return;
+  }
+  if (revealObserver) revealObserver.disconnect();
+  revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('active');
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  $$('.reveal').forEach(el => revealObserver.observe(el));
+}
+
+/* =========================================
+   9. COUNTER ANIMATSIYASI
+   ========================================= */
+
+function initCounters() {
+  const counters = $$('[data-counter]');
+  if (!counters.length) return;
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const el = entry.target;
+      const target = parseInt(el.dataset.counter, 10);
+      let current = 0;
+      const step = Math.max(1, Math.ceil(target / 60));
+      const timer = setInterval(() => {
+        current += step;
+        if (current >= target) { current = target; clearInterval(timer); }
+        el.textContent = new Intl.NumberFormat('uz-UZ').format(current) + (target >= 1000 ? '+' : '');
+      }, 25);
+      observer.unobserve(el);
+    });
+  }, { threshold: 0.5 });
+  counters.forEach(c => observer.observe(c));
+}
+
+/* =========================================
+   10. SHIFOKORLAR FILTRI
+   ========================================= */
+
+function initDoctorsFilter() {
+  const list = $('#doctors-list');
+  const search = $('#doctor-search');
+  const spec = $('#filter-specialty');
+  const avail = $('#filter-available');
+  const clear = $('#clear-filters');
+  const countEl = $('#doctors-count');
+  if (!list) return;
+
+  function apply() {
+    const q = (search?.value || '').toLowerCase().trim();
+    const s = spec?.value || '';
+    const a = avail?.value || '';
+    const filtered = DEMO_DOCTORS.filter(d => {
+      if (q && !d.name.toLowerCase().includes(q) && !d.specialty.toLowerCase().includes(q)) return false;
+      if (s && d.specialty !== s) return false;
+      if (a === 'true' && !d.available) return false;
+      if (a === 'false' && d.available) return false;
+      return true;
+    });
+    list.innerHTML = filtered.length
+      ? filtered.map(doctorCardMarkup).join('')
+      : `<div class="empty-state" style="grid-column:1/-1;"><i class="fa-solid fa-user-slash"></i><p>Shifokor topilmadi</p></div>`;
+    if (countEl) countEl.textContent = `${filtered.length} ta shifokor topildi`;
+    initReveal();
+  }
+
+  search?.addEventListener('input', apply);
+  spec?.addEventListener('change', apply);
+  avail?.addEventListener('change', apply);
+  clear?.addEventListener('click', () => {
+    if (search) search.value = '';
+    if (spec) spec.value = '';
+    if (avail) avail.value = '';
+    apply();
+    showToast('Filtrlar tozalandi');
+  });
+
+  apply();
+}
+
+/* =========================================
+   11. XIZMATLAR FILTRI
+   ========================================= */
+
+function initServicesFilter() {
+  const search = $('#service-search');
+  const list = $('#services-list');
+  if (!search || !list) return;
+  search.addEventListener('input', () => {
+    const q = search.value.toLowerCase().trim();
+    const filtered = DEMO_SERVICES.filter(s => s.name.toLowerCase().includes(q));
+    list.innerHTML = filtered.length
+      ? filtered.map(serviceCardMarkup).join('')
+      : `<div class="empty-state" style="grid-column:1/-1;"><i class="fa-solid fa-magnifying-glass"></i><p>Xizmat topilmadi</p></div>`;
+    initReveal();
+  });
+}
+
+/* =========================================
+   12. NARX HISOBLAGICHI
+   ========================================= */
+
+function initPriceCalculator() {
+  const checks = $$('.calc-check');
+  const total = $('#calc-total');
+  if (!checks.length || !total) return;
+  function update() {
+    let sum = 0;
+    checks.forEach(c => { if (c.checked) sum += parseInt(c.dataset.price, 10); });
+    total.textContent = formatPrice(sum);
+  }
+  checks.forEach(c => c.addEventListener('change', update));
+}
+
+/* =========================================
+   13. QABULGA YOZILISH
+   ========================================= */
+
+function initBookingForm() {
+  const form = $('#booking-form');
+  if (!form) return;
+
+  // Sana minimal bugun
+  const dateInput = $('#book-date');
+  if (dateInput) {
+    const today = new Date().toISOString().split('T')[0];
+    dateInput.min = today;
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('#book-name').value.trim();
+    const phone = $('#book-phone').value.trim();
+    const specialty = $('#book-specialty').value;
+    const date = $('#book-date').value;
+    const time = $('#book-time').value;
+
+    if (!name || !phone || !specialty || !date || !time) {
+      showToast('Barcha maydonlarni to\'ldiring', 'fa-triangle-exclamation');
+      return;
+    }
+
+    const bookings = load('bk_bookings', []);
+    const duplicate = bookings.some(b => b.specialty === specialty && b.date === date && b.time === time);
+    if (duplicate) {
+      showToast('Bu vaqt band. Boshqa vaqt tanlang.', 'fa-triangle-exclamation');
+      return;
+    }
+
+    bookings.push({ name, phone, specialty, date, time, createdAt: Date.now() });
+    store('bk_bookings', bookings);
+
+    showToast('Qabul muvaffaqiyatli yaratildi! (Demo)', 'fa-circle-check');
+    form.reset();
+
+    // Tasdiqlash modali
+    openModal(`
+      <h2 style="margin-bottom:14px;">Qabul tasdiqlandi ✅</h2>
+      <p style="color:var(--text-secondary);margin-bottom:20px;">Bu demo bron. Haqiqiy tasdiqlash uchun backend talab qilinadi.</p>
+      <div class="price-row"><span class="name">Ism</span><span class="val">${escapeHTML(name)}</span></div>
+      <div class="price-row"><span class="name">Mutaxassislik</span><span class="val">${escapeHTML(specialty)}</span></div>
+      <div class="price-row"><span class="name">Sana</span><span class="val">${escapeHTML(date)}</span></div>
+      <div class="price-row"><span class="name">Vaqt</span><span class="val">${escapeHTML(time)}</span></div>
+      <a href="#dashboard" class="btn btn-primary" data-page="dashboard" style="width:100%;margin-top:20px;" onclick="closeModal()">Kabinetga o'tish</a>
+    `);
+  });
+}
+
+/* =========================================
+   14. BEMOR KABINETI
+   ========================================= */
+
+function initDashboard() {
+  const profile = load('bk_profile', { name: '', phone: '' });
+  const nameInput = $('#profile-name');
+  const phoneInput = $('#profile-phone');
+  if (nameInput) nameInput.value = profile.name || '';
+  if (phoneInput) phoneInput.value = profile.phone || '';
+
+  $('#save-profile')?.addEventListener('click', () => {
+    store('bk_profile', { name: nameInput.value.trim(), phone: phoneInput.value.trim() });
+    showToast('Profil saqlandi (Demo)');
+  });
+}
+
+/* =========================================
+   15. ADMIN
+   ========================================= */
+
+function initAdmin() {
+  $('#export-data')?.addEventListener('click', () => {
+    const data = {
+      doctors: DEMO_DOCTORS,
+      services: DEMO_SERVICES,
+      bookings: load('bk_bookings', []),
+      rooms: DEMO_ROOMS,
+      exportedAt: new Date().toISOString()
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'bepul-klinika-demo.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Ma\'lumotlar eksport qilindi');
+  });
+
+  $('#clear-data')?.addEventListener('click', () => {
+    localStorage.removeItem('bk_bookings');
+    showToast('Demo qabullar tozalandi');
+    renderPage('admin');
+  });
+}
+
+/* =========================================
+   16. ALOQA FORMASI
+   ========================================= */
+
+function initContactForm() {
+  const form = $('#contact-form');
+  if (!form) return;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    showToast('Xabaringiz yuborildi (Demo)', 'fa-paper-plane');
+    form.reset();
+  });
+}
+
+/* =========================================
+   17. MODAL
+   ========================================= */
+
+function openModal(html) {
+  const overlay = $('#modal-overlay');
+  const body = $('#modal-body');
+  if (!overlay || !body) return;
+  body.innerHTML = html;
+  overlay.classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  const overlay = $('#modal-overlay');
+  if (!overlay) return;
+  overlay.classList.remove('active');
+  document.body.style.overflow = '';
+}
+window.closeModal = closeModal;
+
+/* =========================================
+   18. THEME (DARK / LIGHT)
+   ========================================= */
+
+function initTheme() {
+  const saved = load('bk_theme', 'light');
+  if (saved === 'dark') document.body.classList.add('dark-mode');
+  updateThemeIcon();
+
+  $('#theme-toggle')?.addEventListener('click', () => {
+    document.body.classList.toggle('dark-mode');
+    const mode = document.body.classList.contains('dark-mode') ? 'dark' : 'light';
+    store('bk_theme', mode);
+    updateThemeIcon();
+    showToast(mode === 'dark' ? 'Qorong\'u rejim yoqildi' : 'Yorug\' rejim yoqildi', 'fa-circle-half-stroke');
+  });
+}
+
+function updateThemeIcon() {
+  const btn = $('#theme-toggle');
+  if (!btn) return;
+  btn.innerHTML = document.body.classList.contains('dark-mode')
+    ? '<i class="fa-solid fa-sun"></i>'
+    : '<i class="fa-solid fa-moon"></i>';
+}
+
+/* =========================================
+   19. MOBIL MENYU
+   ========================================= */
+
+function initMobileMenu() {
+  const btn = $('#mobile-menu-btn');
+  const nav = $('#mobile-nav');
+  if (!btn || !nav) return;
+  btn.addEventListener('click', () => {
+    nav.classList.toggle('active');
+    btn.innerHTML = nav.classList.contains('active')
+      ? '<i class="fa-solid fa-xmark"></i>'
+      : '<i class="fa-solid fa-bars"></i>';
+  });
+}
+
+/* =========================================
+   20. SCROLL EFFECTLAR
+   ========================================= */
+
+function initScrollEffects() {
+  const progress = $('#scroll-progress');
+  const toTop = $('#scroll-to-top');
+
+  window.addEventListener('scroll', () => {
+    const scrolled = window.scrollY;
+    const height = document.documentElement.scrollHeight - window.innerHeight;
+    if (progress) progress.style.width = (height > 0 ? (scrolled / height) * 100 : 0) + '%';
+
+    if (toTop) {
+      if (scrolled > 500) toTop.classList.add('show');
+      else toTop.classList.remove('show');
+    }
+  }, { passive: true });
+
+  toTop?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+
+/* =========================================
+   21. GLOBAL EVENT DELEGATION
+   ========================================= */
+
+function initGlobalEvents() {
+  document.addEventListener('click', (e) => {
+    // Sahifa havolalari
+    const link = e.target.closest('[data-page]');
+    if (link) {
+      e.preventDefault();
+      const page = link.dataset.page;
+      navigateTo(page);
+      // mobil menyuni yopish
+      $('#mobile-nav')?.classList.remove('active');
+      const mb = $('#mobile-menu-btn');
+      if (mb) mb.innerHTML = '<i class="fa-solid fa-bars"></i>';
+      return;
+    }
+
+    // Shifokorga yozilish
+    const bookBtn = e.target.closest('[data-book]');
+    if (bookBtn) {
+      e.preventDefault();
+      navigateTo('booking');
+      showToast('Mutaxassislikni tanlang va formani to\'ldiring');
+      return;
+    }
+
+    // FAQ
+    const faqQ = e.target.closest('.faq-q');
+    if (faqQ) {
+      const item = faqQ.parentElement;
+      item.classList.toggle('open');
+      return;
+    }
+
+    // Modal yopish
+    if (e.target.id === 'modal-overlay' || e.target.closest('#modal-close')) {
+      closeModal();
+    }
+  });
+
+  // Escape modal
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
+  });
+}
+
+/* =========================================
+   22. ISHGA TUSHIRISH
+   ========================================= */
+
+function init() {
+  initTheme();
+  initMobileMenu();
+  initScrollEffects();
+  initGlobalEvents();
+  initMouseParallax();
+
+  // Boshlang'ich sahifa (hash dan)
+  const hash = (location.hash || '#home').replace('#', '');
+  const page = pages[hash] ? hash : 'home';
+  renderPage(page);
+
+  // Loader yashirish
+  setTimeout(() => {
+    $('#global-loader')?.classList.add('hidden');
+  }, 400);
+
+  // Popstate (orqaga/oldinga)
+  window.addEventListener('popstate', (e) => {
+    const p = e.state?.page || (location.hash || '#home').replace('#', '');
+    renderPage(pages[p] ? p : 'home');
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
